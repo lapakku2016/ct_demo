@@ -13,6 +13,7 @@ import {useNavigation} from '@react-navigation/native';
 import {NavigationProp} from '@react-navigation/native';
 import * as Yup from 'yup';
 import {LoginScheme} from '../utils/auth-validation';
+import {useUserStore} from '../store/user-store';
 
 // @types
 import {AuthStackParamList} from '../navigations/AuthNavigation';
@@ -23,11 +24,14 @@ function LoginScreen() {
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>();
+  const {setUser, id} = useUserStore();
   const navigation = useNavigation<LoginScreenProp>();
 
   // @events
   const onButtonLogin = async () => {
+    setLoading(true);
     try {
       const user = {email, password};
       await LoginScheme.validate(user, {abortEarly: false});
@@ -39,18 +43,21 @@ function LoginScreen() {
           method: 'GET',
         },
       );
-      const data = await response.json();
+      const data = await response.json(); // [{}]
       console.log(data);
       if (!data.length) {
         setErrors(['User not found']);
         setShowDialog(true);
         return;
       }
+      setUser(data[0]);
     } catch (error) {
       if (error instanceof Yup.ValidationError) {
         setErrors(error.errors);
       }
       console.log(error);
+    } finally {
+      setLoading(false);
     }
   };
   const onVisible = () => {
@@ -60,6 +67,7 @@ function LoginScreen() {
     navigation.navigate('Register');
   };
 
+  console.log('username:', id);
   return (
     <View style={styles.container}>
       <Image
@@ -71,6 +79,7 @@ function LoginScreen() {
         mode="outlined"
         label="Email"
         value={email}
+        disabled={loading}
         outlineStyle={{borderColor: MD2Colors.blue500}}
         onChangeText={text => setEmail(text)}
       />
@@ -78,6 +87,7 @@ function LoginScreen() {
         mode="outlined"
         label="Password"
         value={password}
+        disabled={loading}
         onChangeText={text => setPassword(text)}
         secureTextEntry={!visible}
         outlineStyle={{borderColor: MD2Colors.blue500}}
@@ -90,6 +100,8 @@ function LoginScreen() {
       />
       <Button
         mode="contained"
+        loading={loading}
+        disabled={loading}
         contentStyle={{backgroundColor: MD2Colors.blue500}}
         onPress={onButtonLogin}>
         Login
@@ -99,7 +111,10 @@ function LoginScreen() {
       </HelperText>
       <View style={styles.linkContainer}>
         <Text style={styles.linkTitle}>Don't have account?</Text>
-        <Text style={styles.linkRegister} onPress={onRegister}>
+        <Text
+          style={styles.linkRegister}
+          onPress={onRegister}
+          disabled={loading}>
           Register
         </Text>
       </View>

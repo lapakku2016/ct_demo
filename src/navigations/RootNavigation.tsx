@@ -1,11 +1,11 @@
-import {useState} from 'react';
+import {useUserStore} from '../store/user-store';
 // @navigation
 import AuthNavigation from './AuthNavigation';
 import MainNavigation from './MainNavigation';
 
 function RootNavigation() {
-  const [isLogin] = useState(false);
-  return isLogin ? <MainNavigation /> : <AuthNavigation />;
+  const {id} = useUserStore();
+  return id ? <MainNavigation /> : <AuthNavigation />;
 }
 
 export default RootNavigation;
