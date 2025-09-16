@@ -1,8 +1,18 @@
 import {useState} from 'react';
 import {StyleSheet, View, Image} from 'react-native';
-import {TextInput, Text, Button, MD2Colors} from 'react-native-paper';
+import {
+  TextInput,
+  Text,
+  Button,
+  HelperText,
+  MD2Colors,
+  Dialog,
+  Portal,
+} from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';
 import {NavigationProp} from '@react-navigation/native';
+import * as Yup from 'yup';
+import {LoginScheme} from '../utils/auth-validation';
 
 // @types
 import {AuthStackParamList} from '../navigations/AuthNavigation';
@@ -12,18 +22,36 @@ function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
+  const [showDialog, setShowDialog] = useState(false);
+  const [errors, setErrors] = useState<string[]>();
   const navigation = useNavigation<LoginScreenProp>();
 
   // @events
-  const onEmailChange = (text: string) => {
-    setEmail(text);
-  };
-  const onPassChange = (text: string) => {
-    setPassword(text);
-  };
-  const onButtonLogin = () => {
-    const user = {email, password};
-    console.log(user);
+  const onButtonLogin = async () => {
+    try {
+      const user = {email, password};
+      await LoginScheme.validate(user, {abortEarly: false});
+
+      // @fecth api -> check if user exist
+      const response = await fetch(
+        `https://json-server-production-8960.up.railway.app/users?email=${email}&password=${password}`,
+        {
+          method: 'GET',
+        },
+      );
+      const data = await response.json();
+      console.log(data);
+      if (!data.length) {
+        setErrors(['User not found']);
+        setShowDialog(true);
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Yup.ValidationError) {
+        setErrors(error.errors);
+      }
+      console.log(error);
+    }
   };
   const onVisible = () => {
     setVisible(!visible);
@@ -44,13 +72,13 @@ function LoginScreen() {
         label="Email"
         value={email}
         outlineStyle={{borderColor: MD2Colors.blue500}}
-        onChangeText={onEmailChange}
+        onChangeText={text => setEmail(text)}
       />
       <TextInput
         mode="outlined"
         label="Password"
         value={password}
-        onChangeText={onPassChange}
+        onChangeText={text => setPassword(text)}
         secureTextEntry={!visible}
         outlineStyle={{borderColor: MD2Colors.blue500}}
         right={
@@ -66,12 +94,26 @@ function LoginScreen() {
         onPress={onButtonLogin}>
         Login
       </Button>
+      <HelperText type="error">
+        {errors?.map(error => error?.message || error + '\n')}
+      </HelperText>
       <View style={styles.linkContainer}>
         <Text style={styles.linkTitle}>Don't have account?</Text>
         <Text style={styles.linkRegister} onPress={onRegister}>
           Register
         </Text>
       </View>
+      <Portal>
+        <Dialog visible={showDialog} onDismiss={() => setShowDialog(false)}>
+          <Dialog.Title>Alert</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">{errors?.join(', ')}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setShowDialog(false)}>Done</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </View>
   );
 }

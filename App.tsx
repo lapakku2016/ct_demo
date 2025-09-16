@@ -1,7 +1,7 @@
 import React from 'react';
 import {StatusBar, useColorScheme} from 'react-native';
 import {NavigationContainer} from '@react-navigation/native';
-import {MD2Colors} from 'react-native-paper';
+import {MD2Colors, PaperProvider} from 'react-native-paper';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 // @Navigation
@@ -27,7 +27,9 @@ function App(): React.JSX.Element {
           barStyle={styles.barStyle}
           backgroundColor={styles.backgroundColor}
         />
-        <RootNavigation />
+        <PaperProvider>
+          <RootNavigation />
+        </PaperProvider>
       </SafeAreaProvider>
     </NavigationContainer>
   );
