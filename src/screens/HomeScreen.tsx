@@ -1,19 +1,19 @@
-import {Text, View} from 'react-native';
-import {NavigationProp} from '@react-navigation/native';
-import Button from '../components/Button';
+import {StyleSheet, View} from 'react-native';
+import {MD2Colors, Text} from 'react-native-paper';
 
-function HomeScreen({navigation}: {navigation: NavigationProp<any>}) {
+function HomeScreen() {
   return (
-    <View>
+    <View style={styles.container}>
       <Text>Home Screen</Text>
-      <Button
-        title="Go to Profile"
-        onPress={() => {
-          navigation.navigate('Profile');
-        }}
-      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: MD2Colors.white,
+  },
+});
 
 export default HomeScreen;
